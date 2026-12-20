@@ -1,6 +1,16 @@
 CXXFLAGS += -std=gnu++11
-all: KMP.cpp
-	g++ -std=gnu++11 -o KMP KMP.cpp
+.PHONY: all test clean
+
+all: KMP
+
+KMP: KMP.cpp KMP.hpp
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -o KMP KMP.cpp
+
+test: tests.out
+	./tests.out
+
+tests.out: tests.cpp $(wildcard *.hpp)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -UNDEBUG -o $@ $<
+
 clean:
-	rm "./KMP"
-	
+	$(RM) KMP tests.out

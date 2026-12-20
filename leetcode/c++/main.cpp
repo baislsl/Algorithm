@@ -1,74 +1,85 @@
-#include "Comb.hpp"
-#include "common.hpp"
-#include "PrimeTable.hpp"
-#include "SparseTable.hpp"
-#include "Mod.hpp"
+#include <bits/stdc++.h>
+using namespace std;
 
+struct Point {
+    int x, y, id;
+};
 
-class Solution {
-public:
-    int maximumPoints(const vector<vector<int> > &edges, const vector<int> &coins, int k) {
-        int n = coins.size();
-        vector<vector<int> > adj(n, vector<int>());
-        for (auto &e: edges) {
-            int u = e[0], v = e[1];
-            adj[u].push_back(v);
-            adj[v].push_back(u);
+struct SegTree {
+    int n;
+    vector<pair<int,int>> tree; // (y, point_id)，按 y 最大维护
+    SegTree(int n): n(n), tree(4*n, {-1,-1}) {}
+
+    void update(int idx, pair<int,int> val, int node, int l, int r) {
+        if (l == r) {
+            tree[node] = max(tree[node], val);
+            return;
         }
-        const int N = 14;
-        vector<vector<int> > dp(n, vector<int>(14, 0));
-        vector<bool> visited(n, false);
-        function<void(int, int)> dfs = [&](int i, int prev) {
-            if (visited[i]) return;
-            visited[i] = true;
+        int mid = (l + r) >> 1;
+        if (idx <= mid) update(idx, val, node<<1, l, mid);
+        else update(idx, val, node<<1|1, mid+1, r);
+        tree[node] = max(tree[node<<1], tree[node<<1|1]);
+    }
+    void update(int idx, pair<int,int> val) {
+        update(idx, val, 1, 0, n-1);
+    }
 
-            for (int v: adj[i]) {
-                if (v == prev) continue;
-                dfs(v, i);
-            }
-
-            for (int j = 0; j < N; j++) {
-                int v = coins[i] >> j;
-                int rst = v - k;
-                for (int v: adj[i]) {
-                    if (v == prev) continue;
-                    rst += dp[v][j];
-                }
-                dp[i][j] = rst;
-
-                rst = v / 2;
-                if (j != N - 1) {
-                    for (int v: adj[i]) {
-                        if (v == prev) continue;
-                        rst += dp[v][j + 1];
-                    }
-                }
-                dp[i][j] = max(dp[i][j], rst);
-            }
-        };
-
-        dfs(0, -1);
-        return dp[0][0];
+    pair<int,int> query(int ql, int qr, int node, int l, int r) {
+        if (ql > r || qr < l) return {-1,-1};
+        if (ql <= l && r <= qr) return tree[node];
+        int mid = (l + r) >> 1;
+        return max(query(ql, qr, node<<1, l, mid),
+                   query(ql, qr, node<<1|1, mid+1, r));
+    }
+    pair<int,int> query(int ql, int qr) {
+        if (ql > qr) return {-1,-1};
+        return query(ql, qr, 1, 0, n-1);
     }
 };
 
 int main() {
-    Mod<long long> md(11);
-    auto v = md.mod_inverse(3);
-    auto v2 = md.mod_inverse_egcd(3);
-    _print(v, v2);
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
 
-    md.mod = 13;
-    auto v3 = md.get_inverses(10);
-    _print(v3);
+    int n;
+    cin >> n;
+    vector<Point> pts(n);
+    for (int i=0;i<n;i++) {
+        cin >> pts[i].x >> pts[i].y;
+        pts[i].id = i+1; // 保留原始编号
+    }
 
-    Mod<long long> md2(1e9+7);
-    _print(md2.mod_inverse(3));
-    _print(md2.mod_inverse(13));
+    // 离散化 y
+    vector<int> ys;
+    for (auto &p: pts) ys.push_back(p.y);
+    sort(ys.begin(), ys.end());
+    ys.erase(unique(ys.begin(), ys.end()), ys.end());
+    for (auto &p: pts) {
+        p.y = lower_bound(ys.begin(), ys.end(), p.y) - ys.begin();
+    }
 
-    Mod<long long> md3;
-    long long x, y;
-    md3.extended_gcd(3, 5, x, y);
-    _print(x, y);
+    // 按 x 排序
+    sort(pts.begin(), pts.end(), [](auto &a, auto &b){
+        if (a.x != b.x) return a.x < b.x;
+        return a.y < b.y;
+    });
 
+    SegTree st(ys.size());
+
+    vector<pair<int,int>> ans;
+    for (auto &p: pts) {
+        // 查询比当前 y 小的最大 y 的点
+        auto best = st.query(0, p.y-1);
+        if (best.second != -1) {
+            ans.push_back({best.second, p.id});
+        }
+        // 插入当前点
+        st.update(p.y, {ys[p.y], p.id});
+    }
+
+    // 输出
+    cout << ans.size() << "\n";
+    for (auto &e: ans) {
+        cout << e.first << " " << e.second << "\n";
+    }
 }

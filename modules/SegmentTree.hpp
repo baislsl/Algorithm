@@ -9,6 +9,13 @@
 #include <bits/stdc++.h>
 using namespace std;
 
+/*
+线段树，每个节点保存一个闭区间的合并结果。更新时将一个位置赋为新值，
+然后从叶子向上重新计算。查询按从左到右的顺序合并所覆盖的区间。
+merge 必须满足结合律，identity 为左右单位元，常用搭配见文件末尾。
+建树时间和空间 O(n)，单点赋值和区间查询 O(log n)。
+空区间返回单位元，越界更新忽略，查询只计算与数组相交的部分。
+*/
 template<typename T>
 class SegmentTree {
 private:
@@ -41,7 +48,7 @@ private:
         tree[node] = merge(tree[2 * node], tree[2 * node + 1]);
     }
 
-    T queryRange(int node, int l, int r, int ql, int qr) {
+    T queryRange(int node, int l, int r, int ql, int qr) const {
         if (qr < l || ql > r) return identity;
         if (ql <= l && r <= qr) return tree[node];
         int mid = (l + r) / 2;
@@ -57,16 +64,18 @@ public:
                 T identityVal)
         : merge(mergeFunc), identity(identityVal) {
         n = data.size();
-        tree.resize(4 * n);
-        build(data, 1, 0, n - 1);
+        tree.assign(4 * data.size(), identity);
+        if (n) build(data, 1, 0, n - 1);
     }
 
     void update(int idx, T val) {
+        if (idx < 0 || idx >= n) return;
         updatePoint(1, 0, n - 1, idx, val);
     }
 
     // [l, r]
-    T query(int l, int r) {
+    T query(int l, int r) const {
+        if (!n || l > r) return identity;
         return queryRange(1, 0, n - 1, l, r);
     }
 };
@@ -74,6 +83,14 @@ public:
 #endif //SEGMENTTREE_HPP
 
 /*
+
+操作	Identity Value
+求和 sum	0
+求最小值 min	INF
+求最大值 max	-INF
+求最大公约数 gcd	0
+求最小公倍数 lcm	1
+
 int main() {
     vector<int> data = {1, 3, 5, 7, 9, 11};
 
